@@ -1,0 +1,95 @@
+# =========================================================
+# SNAKEMAKE PIPELINE
+# =========================================================
+
+rule all:
+
+    input:
+
+        directory(
+            "results/ridge_traces"
+        ),
+
+        directory(
+            "results/summaries"
+        ),
+
+        "results/statistics/statistics_table.csv"
+
+
+# =========================================================
+# EXTRACT RIDGES
+# =========================================================
+
+rule extract_ridges:
+
+    input:
+        "raw_data"
+
+    output:
+        directory(
+            "results/ridge_traces"
+        )
+
+    shell:
+        """
+        python -m scripts.extract_ridges {input} --output {output}
+        """
+
+
+# =========================================================
+# BUILD SUMMARY DATASETS
+# =========================================================
+
+rule build_datasets:
+
+    input:
+        "results/ridge_traces"
+
+    output:
+        directory(
+            "results/summaries"
+        )
+
+    shell:
+        """
+        python -m scripts.build_dataset {input} --output {output}
+        """
+
+
+# =========================================================
+# RUN STATISTICS
+# =========================================================
+
+rule statistics:
+
+    input:
+        "results/summaries"
+
+    output:
+        "results/statistics/statistics_table.csv"
+
+    shell:
+        """
+        python -m scripts.run_stats --input {input} --output {output}
+        """
+
+# =========================================================
+# CLEAN RESULTS
+# =========================================================
+
+rule clean:
+
+    shell:
+        """
+        python -c "import shutil, os; \
+
+folders = [\
+
+'results/ridge_traces', \
+'results/summaries', \
+'results/statistics'\
+]; \
+
+[shutil.rmtree(f, ignore_errors=True) for f in folders if os.path.exists(f)]"
+        """
